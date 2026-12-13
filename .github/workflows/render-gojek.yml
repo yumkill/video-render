@@ -1,0 +1,77 @@
+name: Render Gojek Ricks Clips
+
+permissions:
+  contents: write
+
+on:
+  push:
+    paths:
+      - "gojek/**"
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ffmpeg, Pillow, font
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg python3-pil fonts-dejavu-core
+
+      - name: Decode aset biner (base64 -> wav/png)
+        working-directory: gojek
+        run: |
+          mkdir -p stills out
+          base64 -d assets/voice.m4a.b64 > work/voice.m4a
+          for i in 1 2 3 4 5 6 7; do
+            base64 -d "assets/world-shot${i}.png.b64" > "stills/world-shot${i}.png"
+          done
+          ls -lh work/voice.m4a stills/
+
+      - name: Render frame 1080x1920 30fps
+        working-directory: gojek
+        run: python3 work/render_frames.py
+
+      - name: Encode + loudnorm 2-pass ke -14 LUFS
+        working-directory: gojek
+        run: |
+          ffmpeg -y -framerate 30 -i frames/f%04d.jpg -i work/voice.m4a \
+            -filter_complex "[1:a]loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json[a]" \
+            -map 0:v -map "[a]" -c:v libx264 -pix_fmt yuv420p -r 30 \
+            -c:a aac -b:a 192k -t 69 out/gojek-ricks-clips.mp4 2> loudnorm.log || true
+          cat loudnorm.log | tail -n 20
+          # pass 2 memakai measured_* dari pass 1 bila tersedia
+          python3 - <<'PY'
+          import json, re, subprocess
+          log = open("loudnorm.log").read()
+          m = re.findall(r"\{[^{}]*\"input_i\"[^{}]*\}", log, re.S)
+          if m:
+              d = json.loads(m[-1])
+              af = (f"loudnorm=I=-14:TP=-1.5:LRA=11:measured_I={d['input_i']}"
+                    f":measured_TP={d['input_tp']}:measured_LRA={d['input_lra']}"
+                    f":measured_thresh={d['input_thresh']}:offset={d['target_offset']}:linear=true")
+              subprocess.run(["ffmpeg","-y","-framerate","30","-i","frames/f%04d.jpg",
+                              "-i","work/voice.m4a","-filter_complex",f"[1:a]{af}[a]",
+                              "-map","0:v","-map","[a]","-c:v","libx264","-pix_fmt","yuv420p",
+                              "-r","30","-c:a","aac","-b:a","192k","-t","69",
+                              "out/gojek-ricks-clips.mp4"], check=True)
+              print("loudnorm pass 2 selesai")
+          else:
+              print("measured loudnorm tidak ditemukan, hasil pass 1 dipakai")
+          PY
+          ffprobe -v error -show_entries format=duration,size \
+            -show_entries stream=width,height,r_frame_rate,codec_name \
+            -of default=noprint_wrappers=1 out/gojek-ricks-clips.mp4
+          ffmpeg -i out/gojek-ricks-clips.mp4 -vn \
+            -af loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json -f null - 2>&1 | tail -n 14
+
+      - name: Upload hasil MP4 ke release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view gojek-render --repo ${{ github.repository }} || gh release create gojek-render --repo ${{ github.repository }} --title "Gojek Ricks Clips render" --notes "Hasil render GitHub Actions"
+          gh release upload gojek-render gojek/out/gojek-ricks-clips.mp4 --repo ${{ github.repository }} --clobber
+          echo "Download: https://github.com/yumkill/video-render/releases/download/gojek-render/gojek-ricks-clips.mp4"
