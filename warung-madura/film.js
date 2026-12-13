@@ -531,13 +531,13 @@ shot(5, (u, t, k) => { night();
   put(guy, 2.1, 0, -3.1, -0.5, 1.1); guy.face({ eyes: 'wide', mouth: 'o', brow: 'up' }); guy.pose({ hy: -0.5, hx: -0.25, aLz: 0.7, aRz: 0.7 });
   put(drg, lerp(-5.6, -1.7, ss(k)), lerp(3.0, 0.85, ss(k)) + Math.sin(t*6)*0.12, -1.1, 0.5, 2.6);
   drg.pose({ wing: 0.5 + Math.sin(t*14)*0.55, hx: 0.1 });
-  return { cam: mv(boxOf([guy, drg]), k, { yaw: -0.75, pitch: 0.35, fov: 42 }, { yaw: -0.1, pitch: 0.14 }) };
+  return { cam: mv(boxOf([guy, drg]), k, { yaw: -0.75, pitch: 0.35, fov: 48 }, { yaw: -0.45, pitch: 0.25, fov: 48 }) };
 });
 // 7 seekor naga: reveal low angle
 shot(6, (u, t, k) => { night();
-  put(drg, -0.7, 0.1 + Math.sin(t*3)*0.06, -1.5, 0.25, 2.5); drg.pose({ wing: 0.85, hx: -0.08 });
-  put(guy, 2.3, 0, -3.4, -0.6); guy.face({ eyes: 'wide', mouth: 'open', brow: 'up' }); guy.pose({ aLz: 0.7, aRz: 0.7, tx: -0.1 });
-  return { cam: mv(boxOf([drg, guy]), k, { yaw: 0.35, pitch: -0.16, zoom: 1.18, fov: 40 }, { yaw: -0.05, pitch: -0.05, zoom: 1.0 }) };
+  put(drg, -1.0, 0.1 + Math.sin(t*3)*0.06, -1.2, 0.25, 2.5); drg.pose({ wing: 0.85, hx: -0.08 });
+  put(guy, 2.0, 0, -1.6, -0.6); guy.face({ eyes: 'wide', mouth: 'open', brow: 'up' }); guy.pose({ aLz: 0.7, aRz: 0.7, tx: -0.1 });
+  return { cam: mv(boxOf([drg, guy]), k, { yaw: -0.3, pitch: 0.12, zoom: 1.0, fov: 48 }, { yaw: -0.05, pitch: 0.12, zoom: 1.0, fov: 44 }) };
 });
 // 8 dialog naga + mie
 shot(7, (u, t, k) => { night();
