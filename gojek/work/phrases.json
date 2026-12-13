@@ -1,0 +1,971 @@
+{
+ "method": "silence-anchor + word interpolation (estimate, not Whisper)",
+ "voice": "Gemini TTS Orus",
+ "duration_sec": 67.091,
+ "phrases": [
+  {
+   "text": "Dulu, naik ojek itu tebak-tebakan.",
+   "start": 0.28,
+   "end": 2.66,
+   "beat": 1
+  },
+  {
+   "text": "Driver menunggu di pangkalan, penumpang keliling mencari yang kosong.",
+   "start": 3.0,
+   "end": 6.63,
+   "beat": 1
+  },
+  {
+   "text": "Lalu satu nomor telepon mengubah semuanya.",
+   "start": 7.24,
+   "end": 9.8,
+   "beat": 1
+  },
+  {
+   "text": "Tahun 2010, Nadiem Makarim mendirikan Gojek di Jakarta, hanya dengan satu call center dan 20 pengemudi.",
+   "start": 10.71,
+   "end": 18.07,
+   "beat": 2
+  },
+  {
+   "text": "Idenya lahir karena ia sendiri tiap hari naik ojek menembus macet untuk bekerja.",
+   "start": 18.72,
+   "end": 23.03,
+   "beat": 3
+  },
+  {
+   "text": "Januari 2015, pesan ojek pindah ke aplikasi, dengan empat layanan awal: GoRide, GoSend, GoShop, dan GoFood.",
+   "start": 23.7,
+   "end": 32.07,
+   "beat": 4
+  },
+  {
+   "text": "Dalam waktu kurang dari dua tahun, aplikasinya diunduh puluhan juta kali.",
+   "start": 32.7,
+   "end": 36.9,
+   "beat": 4
+  },
+  {
+   "text": "Twist-nya?",
+   "start": 37.46,
+   "end": 38.01,
+   "beat": 5
+  },
+  {
+   "text": "Aplikasi ojek itu tumbuh jadi super-app: ada GoCar, GoPay, sampai GoTransit dalam satu aplikasi.",
+   "start": 38.43,
+   "end": 44.74,
+   "beat": 5
+  },
+  {
+   "text": "Tahun 2016, Gojek jadi unicorn pertama Indonesia, lalu bergabung dengan Tokopedia membentuk GoTo dan melantai di bursa pada 2022.",
+   "start": 45.49,
+   "end": 54.62,
+   "beat": 6
+  },
+  {
+   "text": "Dari 20 ojek pangkalan, kini jutaan driver menggantungkan penghasilan di sini.",
+   "start": 55.36,
+   "end": 59.73,
+   "beat": 7
+  },
+  {
+   "text": "Kadang perubahan terbesar berawal dari masalah paling dekat.",
+   "start": 60.37,
+   "end": 63.27,
+   "beat": 7
+  },
+  {
+   "text": "Kamu pertama kali naik Gojek tahun berapa?",
+   "start": 63.72,
+   "end": 65.7,
+   "beat": 7
+  },
+  {
+   "text": "Tulis di komentar!",
+   "start": 66.05,
+   "end": 66.95,
+   "beat": 7
+  }
+ ],
+ "beats": [
+  {
+   "beat": 1,
+   "start": 0.28,
+   "end": 9.8,
+   "text": "Dulu, naik ojek itu tebak-tebakan. Driver menunggu di pangkalan, penumpang keliling mencari yang kosong. Lalu satu nomor telepon mengubah semuanya."
+  },
+  {
+   "beat": 2,
+   "start": 10.71,
+   "end": 18.07,
+   "text": "Tahun 2010, Nadiem Makarim mendirikan Gojek di Jakarta, hanya dengan satu call center dan 20 pengemudi."
+  },
+  {
+   "beat": 3,
+   "start": 18.72,
+   "end": 23.03,
+   "text": "Idenya lahir karena ia sendiri tiap hari naik ojek menembus macet untuk bekerja."
+  },
+  {
+   "beat": 4,
+   "start": 23.7,
+   "end": 36.9,
+   "text": "Januari 2015, pesan ojek pindah ke aplikasi, dengan empat layanan awal: GoRide, GoSend, GoShop, dan GoFood. Dalam waktu kurang dari dua tahun, aplikasinya diunduh puluhan juta kali."
+  },
+  {
+   "beat": 5,
+   "start": 37.46,
+   "end": 44.74,
+   "text": "Twist-nya? Aplikasi ojek itu tumbuh jadi super-app: ada GoCar, GoPay, sampai GoTransit dalam satu aplikasi."
+  },
+  {
+   "beat": 6,
+   "start": 45.49,
+   "end": 54.62,
+   "text": "Tahun 2016, Gojek jadi unicorn pertama Indonesia, lalu bergabung dengan Tokopedia membentuk GoTo dan melantai di bursa pada 2022."
+  },
+  {
+   "beat": 7,
+   "start": 55.36,
+   "end": 66.95,
+   "text": "Dari 20 ojek pangkalan, kini jutaan driver menggantungkan penghasilan di sini. Kadang perubahan terbesar berawal dari masalah paling dekat. Kamu pertama kali naik Gojek tahun berapa? Tulis di komentar!"
+  }
+ ],
+ "words": [
+  {
+   "word": "Dulu",
+   "start": 0.28,
+   "end": 0.611,
+   "beat": 1
+  },
+  {
+   "word": "naik",
+   "start": 0.743,
+   "end": 1.073,
+   "beat": 1
+  },
+  {
+   "word": "ojek",
+   "start": 1.073,
+   "end": 1.404,
+   "beat": 1
+  },
+  {
+   "word": "itu",
+   "start": 1.404,
+   "end": 1.668,
+   "beat": 1
+  },
+  {
+   "word": "tebak-tebakan.",
+   "start": 1.668,
+   "end": 2.66,
+   "beat": 1
+  },
+  {
+   "word": "Driver",
+   "start": 3.0,
+   "end": 3.358,
+   "beat": 1
+  },
+  {
+   "word": "menunggu",
+   "start": 3.358,
+   "end": 3.818,
+   "beat": 1
+  },
+  {
+   "word": "di",
+   "start": 3.818,
+   "end": 3.971,
+   "beat": 1
+  },
+  {
+   "word": "pangkalan",
+   "start": 3.971,
+   "end": 4.483,
+   "beat": 1
+  },
+  {
+   "word": "penumpang",
+   "start": 4.585,
+   "end": 5.096,
+   "beat": 1
+  },
+  {
+   "word": "keliling",
+   "start": 5.096,
+   "end": 5.556,
+   "beat": 1
+  },
+  {
+   "word": "mencari",
+   "start": 5.556,
+   "end": 5.965,
+   "beat": 1
+  },
+  {
+   "word": "yang",
+   "start": 5.965,
+   "end": 6.221,
+   "beat": 1
+  },
+  {
+   "word": "kosong.",
+   "start": 6.221,
+   "end": 6.63,
+   "beat": 1
+  },
+  {
+   "word": "Lalu",
+   "start": 7.24,
+   "end": 7.538,
+   "beat": 1
+  },
+  {
+   "word": "satu",
+   "start": 7.538,
+   "end": 7.835,
+   "beat": 1
+  },
+  {
+   "word": "nomor",
+   "start": 7.835,
+   "end": 8.193,
+   "beat": 1
+  },
+  {
+   "word": "telepon",
+   "start": 8.193,
+   "end": 8.669,
+   "beat": 1
+  },
+  {
+   "word": "mengubah",
+   "start": 8.669,
+   "end": 9.205,
+   "beat": 1
+  },
+  {
+   "word": "semuanya.",
+   "start": 9.205,
+   "end": 9.8,
+   "beat": 1
+  },
+  {
+   "word": "Tahun",
+   "start": 10.71,
+   "end": 11.127,
+   "beat": 2
+  },
+  {
+   "word": "2010",
+   "start": 11.127,
+   "end": 11.474,
+   "beat": 2
+  },
+  {
+   "word": "Nadiem",
+   "start": 11.613,
+   "end": 12.099,
+   "beat": 2
+  },
+  {
+   "word": "Makarim",
+   "start": 12.099,
+   "end": 12.654,
+   "beat": 2
+  },
+  {
+   "word": "mendirikan",
+   "start": 12.654,
+   "end": 13.418,
+   "beat": 2
+  },
+  {
+   "word": "Gojek",
+   "start": 13.418,
+   "end": 13.835,
+   "beat": 2
+  },
+  {
+   "word": "di",
+   "start": 13.835,
+   "end": 14.043,
+   "beat": 2
+  },
+  {
+   "word": "Jakarta",
+   "start": 14.043,
+   "end": 14.598,
+   "beat": 2
+  },
+  {
+   "word": "hanya",
+   "start": 14.737,
+   "end": 15.154,
+   "beat": 2
+  },
+  {
+   "word": "dengan",
+   "start": 15.154,
+   "end": 15.64,
+   "beat": 2
+  },
+  {
+   "word": "satu",
+   "start": 15.64,
+   "end": 15.987,
+   "beat": 2
+  },
+  {
+   "word": "call",
+   "start": 15.987,
+   "end": 16.334,
+   "beat": 2
+  },
+  {
+   "word": "center",
+   "start": 16.334,
+   "end": 16.82,
+   "beat": 2
+  },
+  {
+   "word": "dan",
+   "start": 16.82,
+   "end": 17.098,
+   "beat": 2
+  },
+  {
+   "word": "20",
+   "start": 17.098,
+   "end": 17.306,
+   "beat": 2
+  },
+  {
+   "word": "pengemudi.",
+   "start": 17.306,
+   "end": 18.07,
+   "beat": 2
+  },
+  {
+   "word": "Idenya",
+   "start": 18.72,
+   "end": 19.092,
+   "beat": 3
+  },
+  {
+   "word": "lahir",
+   "start": 19.092,
+   "end": 19.412,
+   "beat": 3
+  },
+  {
+   "word": "karena",
+   "start": 19.412,
+   "end": 19.784,
+   "beat": 3
+  },
+  {
+   "word": "ia",
+   "start": 19.784,
+   "end": 19.944,
+   "beat": 3
+  },
+  {
+   "word": "sendiri",
+   "start": 19.944,
+   "end": 20.37,
+   "beat": 3
+  },
+  {
+   "word": "tiap",
+   "start": 20.37,
+   "end": 20.636,
+   "beat": 3
+  },
+  {
+   "word": "hari",
+   "start": 20.636,
+   "end": 20.902,
+   "beat": 3
+  },
+  {
+   "word": "naik",
+   "start": 20.902,
+   "end": 21.168,
+   "beat": 3
+  },
+  {
+   "word": "ojek",
+   "start": 21.168,
+   "end": 21.434,
+   "beat": 3
+  },
+  {
+   "word": "menembus",
+   "start": 21.434,
+   "end": 21.913,
+   "beat": 3
+  },
+  {
+   "word": "macet",
+   "start": 21.913,
+   "end": 22.232,
+   "beat": 3
+  },
+  {
+   "word": "untuk",
+   "start": 22.232,
+   "end": 22.551,
+   "beat": 3
+  },
+  {
+   "word": "bekerja.",
+   "start": 22.551,
+   "end": 23.03,
+   "beat": 3
+  },
+  {
+   "word": "Januari",
+   "start": 23.7,
+   "end": 24.287,
+   "beat": 4
+  },
+  {
+   "word": "2015",
+   "start": 24.287,
+   "end": 24.654,
+   "beat": 4
+  },
+  {
+   "word": "pesan",
+   "start": 24.801,
+   "end": 25.242,
+   "beat": 4
+  },
+  {
+   "word": "ojek",
+   "start": 25.242,
+   "end": 25.609,
+   "beat": 4
+  },
+  {
+   "word": "pindah",
+   "start": 25.609,
+   "end": 26.123,
+   "beat": 4
+  },
+  {
+   "word": "ke",
+   "start": 26.123,
+   "end": 26.343,
+   "beat": 4
+  },
+  {
+   "word": "aplikasi",
+   "start": 26.343,
+   "end": 27.004,
+   "beat": 4
+  },
+  {
+   "word": "dengan",
+   "start": 27.151,
+   "end": 27.665,
+   "beat": 4
+  },
+  {
+   "word": "empat",
+   "start": 27.665,
+   "end": 28.105,
+   "beat": 4
+  },
+  {
+   "word": "layanan",
+   "start": 28.105,
+   "end": 28.693,
+   "beat": 4
+  },
+  {
+   "word": "awal",
+   "start": 28.693,
+   "end": 29.06,
+   "beat": 4
+  },
+  {
+   "word": "GoRide",
+   "start": 29.207,
+   "end": 29.721,
+   "beat": 4
+  },
+  {
+   "word": "GoSend",
+   "start": 29.867,
+   "end": 30.381,
+   "beat": 4
+  },
+  {
+   "word": "GoShop",
+   "start": 30.528,
+   "end": 31.042,
+   "beat": 4
+  },
+  {
+   "word": "dan",
+   "start": 31.189,
+   "end": 31.483,
+   "beat": 4
+  },
+  {
+   "word": "GoFood.",
+   "start": 31.483,
+   "end": 32.07,
+   "beat": 4
+  },
+  {
+   "word": "Dalam",
+   "start": 32.7,
+   "end": 33.036,
+   "beat": 4
+  },
+  {
+   "word": "waktu",
+   "start": 33.036,
+   "end": 33.372,
+   "beat": 4
+  },
+  {
+   "word": "kurang",
+   "start": 33.372,
+   "end": 33.764,
+   "beat": 4
+  },
+  {
+   "word": "dari",
+   "start": 33.764,
+   "end": 34.044,
+   "beat": 4
+  },
+  {
+   "word": "dua",
+   "start": 34.044,
+   "end": 34.268,
+   "beat": 4
+  },
+  {
+   "word": "tahun",
+   "start": 34.268,
+   "end": 34.604,
+   "beat": 4
+  },
+  {
+   "word": "aplikasinya",
+   "start": 34.716,
+   "end": 35.388,
+   "beat": 4
+  },
+  {
+   "word": "diunduh",
+   "start": 35.388,
+   "end": 35.836,
+   "beat": 4
+  },
+  {
+   "word": "puluhan",
+   "start": 35.836,
+   "end": 36.284,
+   "beat": 4
+  },
+  {
+   "word": "juta",
+   "start": 36.284,
+   "end": 36.564,
+   "beat": 4
+  },
+  {
+   "word": "kali.",
+   "start": 36.564,
+   "end": 36.9,
+   "beat": 4
+  },
+  {
+   "word": "Twist-nya?",
+   "start": 37.46,
+   "end": 38.01,
+   "beat": 5
+  },
+  {
+   "word": "Aplikasi",
+   "start": 38.43,
+   "end": 38.998,
+   "beat": 5
+  },
+  {
+   "word": "ojek",
+   "start": 38.998,
+   "end": 39.313,
+   "beat": 5
+  },
+  {
+   "word": "itu",
+   "start": 39.313,
+   "end": 39.566,
+   "beat": 5
+  },
+  {
+   "word": "tumbuh",
+   "start": 39.566,
+   "end": 40.008,
+   "beat": 5
+  },
+  {
+   "word": "jadi",
+   "start": 40.008,
+   "end": 40.323,
+   "beat": 5
+  },
+  {
+   "word": "super-app",
+   "start": 40.323,
+   "end": 40.954,
+   "beat": 5
+  },
+  {
+   "word": "ada",
+   "start": 41.08,
+   "end": 41.333,
+   "beat": 5
+  },
+  {
+   "word": "GoCar",
+   "start": 41.333,
+   "end": 41.711,
+   "beat": 5
+  },
+  {
+   "word": "GoPay",
+   "start": 41.837,
+   "end": 42.216,
+   "beat": 5
+  },
+  {
+   "word": "sampai",
+   "start": 42.342,
+   "end": 42.784,
+   "beat": 5
+  },
+  {
+   "word": "GoTransit",
+   "start": 42.784,
+   "end": 43.415,
+   "beat": 5
+  },
+  {
+   "word": "dalam",
+   "start": 43.415,
+   "end": 43.793,
+   "beat": 5
+  },
+  {
+   "word": "satu",
+   "start": 43.793,
+   "end": 44.109,
+   "beat": 5
+  },
+  {
+   "word": "aplikasi.",
+   "start": 44.109,
+   "end": 44.74,
+   "beat": 5
+  },
+  {
+   "word": "Tahun",
+   "start": 45.49,
+   "end": 45.905,
+   "beat": 6
+  },
+  {
+   "word": "2016",
+   "start": 45.905,
+   "end": 46.251,
+   "beat": 6
+  },
+  {
+   "word": "Gojek",
+   "start": 46.389,
+   "end": 46.804,
+   "beat": 6
+  },
+  {
+   "word": "jadi",
+   "start": 46.804,
+   "end": 47.15,
+   "beat": 6
+  },
+  {
+   "word": "unicorn",
+   "start": 47.15,
+   "end": 47.703,
+   "beat": 6
+  },
+  {
+   "word": "pertama",
+   "start": 47.703,
+   "end": 48.257,
+   "beat": 6
+  },
+  {
+   "word": "Indonesia",
+   "start": 48.257,
+   "end": 48.948,
+   "beat": 6
+  },
+  {
+   "word": "lalu",
+   "start": 49.087,
+   "end": 49.432,
+   "beat": 6
+  },
+  {
+   "word": "bergabung",
+   "start": 49.432,
+   "end": 50.124,
+   "beat": 6
+  },
+  {
+   "word": "dengan",
+   "start": 50.124,
+   "end": 50.608,
+   "beat": 6
+  },
+  {
+   "word": "Tokopedia",
+   "start": 50.608,
+   "end": 51.3,
+   "beat": 6
+  },
+  {
+   "word": "membentuk",
+   "start": 51.3,
+   "end": 51.992,
+   "beat": 6
+  },
+  {
+   "word": "GoTo",
+   "start": 51.992,
+   "end": 52.337,
+   "beat": 6
+  },
+  {
+   "word": "dan",
+   "start": 52.337,
+   "end": 52.614,
+   "beat": 6
+  },
+  {
+   "word": "melantai",
+   "start": 52.614,
+   "end": 53.237,
+   "beat": 6
+  },
+  {
+   "word": "di",
+   "start": 53.237,
+   "end": 53.444,
+   "beat": 6
+  },
+  {
+   "word": "bursa",
+   "start": 53.444,
+   "end": 53.859,
+   "beat": 6
+  },
+  {
+   "word": "pada",
+   "start": 53.859,
+   "end": 54.205,
+   "beat": 6
+  },
+  {
+   "word": "2022.",
+   "start": 54.205,
+   "end": 54.62,
+   "beat": 6
+  },
+  {
+   "word": "Dari",
+   "start": 55.36,
+   "end": 55.633,
+   "beat": 7
+  },
+  {
+   "word": "20",
+   "start": 55.633,
+   "end": 55.797,
+   "beat": 7
+  },
+  {
+   "word": "ojek",
+   "start": 55.797,
+   "end": 56.07,
+   "beat": 7
+  },
+  {
+   "word": "pangkalan",
+   "start": 56.07,
+   "end": 56.616,
+   "beat": 7
+  },
+  {
+   "word": "kini",
+   "start": 56.726,
+   "end": 56.999,
+   "beat": 7
+  },
+  {
+   "word": "jutaan",
+   "start": 56.999,
+   "end": 57.381,
+   "beat": 7
+  },
+  {
+   "word": "driver",
+   "start": 57.381,
+   "end": 57.764,
+   "beat": 7
+  },
+  {
+   "word": "menggantungkan",
+   "start": 57.764,
+   "end": 58.583,
+   "beat": 7
+  },
+  {
+   "word": "penghasilan",
+   "start": 58.583,
+   "end": 59.238,
+   "beat": 7
+  },
+  {
+   "word": "di",
+   "start": 59.238,
+   "end": 59.402,
+   "beat": 7
+  },
+  {
+   "word": "sini.",
+   "start": 59.402,
+   "end": 59.73,
+   "beat": 7
+  },
+  {
+   "word": "Kadang",
+   "start": 60.37,
+   "end": 60.703,
+   "beat": 7
+  },
+  {
+   "word": "perubahan",
+   "start": 60.703,
+   "end": 61.178,
+   "beat": 7
+  },
+  {
+   "word": "terbesar",
+   "start": 61.178,
+   "end": 61.606,
+   "beat": 7
+  },
+  {
+   "word": "berawal",
+   "start": 61.606,
+   "end": 61.986,
+   "beat": 7
+  },
+  {
+   "word": "dari",
+   "start": 61.986,
+   "end": 62.224,
+   "beat": 7
+  },
+  {
+   "word": "masalah",
+   "start": 62.224,
+   "end": 62.604,
+   "beat": 7
+  },
+  {
+   "word": "paling",
+   "start": 62.604,
+   "end": 62.937,
+   "beat": 7
+  },
+  {
+   "word": "dekat.",
+   "start": 62.937,
+   "end": 63.27,
+   "beat": 7
+  },
+  {
+   "word": "Kamu",
+   "start": 63.72,
+   "end": 63.95,
+   "beat": 7
+  },
+  {
+   "word": "pertama",
+   "start": 63.95,
+   "end": 64.319,
+   "beat": 7
+  },
+  {
+   "word": "kali",
+   "start": 64.319,
+   "end": 64.549,
+   "beat": 7
+  },
+  {
+   "word": "naik",
+   "start": 64.549,
+   "end": 64.779,
+   "beat": 7
+  },
+  {
+   "word": "Gojek",
+   "start": 64.779,
+   "end": 65.055,
+   "beat": 7
+  },
+  {
+   "word": "tahun",
+   "start": 65.055,
+   "end": 65.332,
+   "beat": 7
+  },
+  {
+   "word": "berapa?",
+   "start": 65.332,
+   "end": 65.7,
+   "beat": 7
+  },
+  {
+   "word": "Tulis",
+   "start": 66.05,
+   "end": 66.334,
+   "beat": 7
+  },
+  {
+   "word": "di",
+   "start": 66.334,
+   "end": 66.476,
+   "beat": 7
+  },
+  {
+   "word": "komentar!",
+   "start": 66.476,
+   "end": 66.95,
+   "beat": 7
+  }
+ ]
+}
