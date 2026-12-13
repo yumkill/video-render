@@ -1,0 +1,39 @@
+name: Render Test
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/render-test.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  render-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Render video uji 5 detik
+        run: |
+          mkdir -p out
+          ffmpeg -y \
+            -f lavfi -i "testsrc2=size=1080x1920:rate=30:duration=5" \
+            -f lavfi -i "sine=frequency=440:duration=5" \
+            -vf "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='RENDER TEST GITHUB ACTIONS':fontsize=64:fontcolor=white:borderw=3:x=(w-text_w)/2:y=(h-text_h)/2" \
+            -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest \
+            out/render-test.mp4
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,width,height,r_frame_rate -of default=noprint_wrappers=1 out/render-test.mp4
+
+      - name: Unggah hasil ke release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view render-test --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create render-test --repo "$GITHUB_REPOSITORY" --title "Render Test" --notes "Hasil uji render GitHub Actions"
+          gh release upload render-test out/render-test.mp4 --repo "$GITHUB_REPOSITORY" --clobber
+
+      - name: Simpan juga sebagai artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: render-test
+          path: out/render-test.mp4
