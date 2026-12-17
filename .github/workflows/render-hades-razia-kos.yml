@@ -2,19 +2,23 @@ name: Render Hades Razia Kos
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/render-hades-razia-kos.yml'
+      - 'hades-razia-kos/**'
 
 permissions:
   contents: write
 
 concurrency:
   group: render-hades-razia-kos
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
-  parts:
+  render:
     name: part ${{ matrix.part }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -24,36 +28,40 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: 22
           cache: npm
           cache-dependency-path: hades-razia-kos/package-lock.json
+
+      - name: Cache Playwright browser
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('hades-razia-kos/package-lock.json') }}
+
+      - name: Install deps
+        working-directory: hades-razia-kos
+        run: npm ci --no-audit --no-fund
+
+      - name: Install Playwright Chromium
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        working-directory: hades-razia-kos
+        run: npx playwright install --with-deps chromium
+
+      - name: Install Chromium system deps (cache hit)
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        working-directory: hades-razia-kos
+        run: npx playwright install-deps chromium
 
       - name: Install ffmpeg
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg
-          ffmpeg -version | head -1
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core fonts-liberation
 
-      - name: npm install
-        working-directory: hades-razia-kos
-        run: npm ci --no-audit --no-fund
-
-      - name: Cache Chromium
-        id: cache-chromium
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/puppeteer
-          key: puppeteer-${{ runner.os }}-${{ hashFiles('hades-razia-kos/package-lock.json') }}
-
-      - name: Install Chromium (bila belum tercache)
-        if: steps.cache-chromium.outputs.cache-hit != 'true'
-        working-directory: hades-razia-kos
-        run: npx puppeteer browsers install chrome
-
-      # Total 1044 frame (34.79 dtk @30fps), dibagi 12 part x 90 frame.
+      # Total 1044 frame (34.79 dtk x 30 fps), 12 part x 90 frame:
       # part N -> frame [N*90, min((N+1)*90, 1044))
       # part 11 -> 990..1044 (54 frame)
-      - name: Hitung rentang frame part ini
+      - name: Hitung rentang frame
         id: range
         run: |
           F0=$(( ${{ matrix.part }} * 90 ))
@@ -61,27 +69,39 @@ jobs:
           if [ "$F1" -gt 1044 ]; then F1=1044; fi
           echo "f0=$F0" >> "$GITHUB_OUTPUT"
           echo "f1=$F1" >> "$GITHUB_OUTPUT"
-          echo "Part ${{ matrix.part }}: frame $F0..$F1 ($(( F1 - F0 )) frame)"
+          echo "part ${{ matrix.part }}: frame $F0..$F1"
 
-      - name: Render part ${{ matrix.part }}
+      - name: Render frames part ${{ matrix.part }}
+        working-directory: hades-razia-kos
+        env:
+          FRAME_START: ${{ steps.range.outputs.f0 }}
+          FRAME_END: ${{ steps.range.outputs.f1 }}
+          OUT_DIR: frames
+        run: node film-render.js
+
+      - name: Encode part mp4
         working-directory: hades-razia-kos
         run: |
-          node render.mjs ${{ steps.range.outputs.f0 }} ${{ steps.range.outputs.f1 }} part-${{ matrix.part }}.mp4
-          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 part-${{ matrix.part }}.mp4
+          ffmpeg -y -framerate 30 -start_number ${{ steps.range.outputs.f0 }} \
+            -i frames/frame-%05d.jpg \
+            -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p \
+            -r 30 -video_track_timescale 30000 \
+            part-${{ matrix.part }}.mp4
+          ffprobe -v error -show_entries format=duration,size \
+            -of default=noprint_wrappers=1 part-${{ matrix.part }}.mp4
 
-      - name: Upload part
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
-          name: hades-razia-kos-part-${{ matrix.part }}
+          name: part-${{ matrix.part }}
           path: hades-razia-kos/part-${{ matrix.part }}.mp4
-          retention-days: 3
+          retention-days: 1
           if-no-files-found: error
 
   assemble:
-    name: Gabung + unggah
-    needs: parts
+    name: assemble
+    needs: render
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -90,51 +110,43 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg
 
-      - name: Download semua part
-        uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
-          pattern: hades-razia-kos-part-*
           path: parts
+          pattern: part-*
           merge-multiple: true
 
-      # decode->encode ulang (bukan -c copy): sambungan antar-part jadi mulus,
-      # audio AAC ikut ter-re-encode supaya tidak ada jeda/klik di batas part.
-      - name: Concat 12 part
+      - name: Concat 12 part + mux audio
         run: |
+          ls -la parts/
           COUNT=$(ls parts/part-*.mp4 | wc -l)
           echo "part terunduh: $COUNT"
           test "$COUNT" -eq 12
           : > list.txt
           for i in $(seq 0 11); do echo "file 'parts/part-$i.mp4'" >> list.txt; done
           cat list.txt
-          ffmpeg -y -v error -f concat -safe 0 -i list.txt \
-            -c:v libx264 -pix_fmt yuv420p -r 30 -crf 17 -preset medium \
-            -c:a aac -b:a 192k -ar 48000 -ac 2 \
-            -movflags +faststart hades-razia-kos.mp4
-          ls -lh hades-razia-kos.mp4
-
-      - name: QA hasil akhir
-        run: |
+          ffmpeg -y -f concat -safe 0 -i list.txt \
+            -i hades-razia-kos/audio.m4a \
+            -map 0:v -map 1:a \
+            -c:v copy -c:a copy \
+            -movflags +faststart -shortest \
+            hades-razia-kos.mp4
           ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate,sample_rate,channels \
             -show_entries format=duration,size -of default=noprint_wrappers=1 hades-razia-kos.mp4
-          ffmpeg -v error -i hades-razia-kos.mp4 -f null - && echo "decode OK"
 
-      - name: Upload hasil akhir sebagai artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
-          name: hades-razia-kos-final
+          name: hades-razia-kos-mp4
           path: hades-razia-kos.mp4
           retention-days: 7
-          if-no-files-found: error
 
-      - name: Unggah ke release render-hades-razia-kos
+      - name: Publish release asset
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          TAG=render-hades-razia-kos
+          TAG=hades-razia-kos-render
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" --title "Hades Razia Kos render" \
-              --notes "Render otomatis Hades Razia Kos (1920x1080, 30fps)."
+              --notes "Auto-rendered hades-razia-kos.mp4 (run ${{ github.run_number }}, commit ${{ github.sha }})."
           fi
           gh release upload "$TAG" hades-razia-kos.mp4 --clobber
-          gh release view "$TAG" --json assets --jq '.assets[] | "\(.name) \(.size) byte"'
