@@ -4,7 +4,6 @@ on:
   push:
     paths:
       - "hades-razia-kos/**"
-      - ".github/workflows/render-hades-razia-kos.yml"
   workflow_dispatch:
 
 permissions:
@@ -28,76 +27,62 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: 22
           cache: npm
           cache-dependency-path: hades-razia-kos/package-lock.json
 
-      - name: Cache Playwright
-        id: cache-pw
+      - name: Install ffmpeg
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          ffmpeg -version | head -1
+
+      - name: npm ci
+        working-directory: hades-razia-kos
+        run: npm ci
+
+      - name: Cache Playwright Chromium
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('hades-razia-kos/package-lock.json') }}
+          key: playwright-chromium-${{ hashFiles('hades-razia-kos/package-lock.json') }}
 
-      - name: Install ffmpeg
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
-
-      - name: npm install
+      - name: Install Chromium headless shell
         working-directory: hades-razia-kos
-        run: npm ci --no-audit --no-fund
+        run: npx playwright install --with-deps --only-shell chromium
 
-      - name: Install Chromium (cache miss)
-        if: steps.cache-pw.outputs.cache-hit != 'true'
-        working-directory: hades-razia-kos
-        run: npx playwright install --with-deps chromium
-
-      - name: Install system deps (cache hit)
-        if: steps.cache-pw.outputs.cache-hit == 'true'
-        working-directory: hades-razia-kos
-        run: npx playwright install-deps chromium
-
-      # Total 1044 frame (34.79 dtk x 30 fps), 12 part x maks 90 frame.
-      # f0 = part*90, f1 = min((part+1)*90, 1044)
-      # part 0 -> 0..90, part 11 -> 990..1044 (54 frame)
-      - name: Hitung rentang frame
+      - name: Hitung rentang frame part ini
         id: range
         run: |
-          F0=$(( ${{ matrix.part }} * 90 ))
-          F1=$(( F0 + 90 ))
+          # Total 1044 frame (34.79 dtk x 30 fps), 12 part x maks 90 frame.
+          # f0 = part*90, f1 = min((part+1)*90, 1044)
+          # part 0 -> 0..90, part 11 -> 990..1044 (54 frame)
+          PART=${{ matrix.part }}
+          F0=$((PART * 90))
+          F1=$(((PART + 1) * 90))
           if [ "$F1" -gt 1044 ]; then F1=1044; fi
+          NAME=$(printf 'p%02d' "$PART")
+          echo "part=$PART name=$NAME f0=$F0 f1=$F1 frames=$((F1 - F0))"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
           echo "f0=$F0" >> "$GITHUB_OUTPUT"
           echo "f1=$F1" >> "$GITHUB_OUTPUT"
-          echo "part ${{ matrix.part }}: frame $F0..$F1"
 
-      - name: Render frames part ${{ matrix.part }}
+      - name: Render part
         working-directory: hades-razia-kos
-        env:
-          FRAME_START: ${{ steps.range.outputs.f0 }}
-          FRAME_END: ${{ steps.range.outputs.f1 }}
-        run: node film-render.js
+        run: node film-render.js part ${{ steps.range.outputs.name }} ${{ steps.range.outputs.f0 }} ${{ steps.range.outputs.f1 }}
 
-      - name: Encode part mp4
-        working-directory: hades-razia-kos
-        run: |
-          ffmpeg -y -framerate 30 -start_number ${{ steps.range.outputs.f0 }} \
-            -i frames/frame-%05d.jpg \
-            -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p \
-            -r 30 -video_track_timescale 30000 \
-            part-${{ matrix.part }}.mp4
-          ffprobe -v error -show_entries format=duration,size \
-            -of default=noprint_wrappers=1 part-${{ matrix.part }}.mp4
-
-      - uses: actions/upload-artifact@v4
+      - name: Upload part
+        uses: actions/upload-artifact@v4
         with:
-          name: part-${{ matrix.part }}
-          path: hades-razia-kos/part-${{ matrix.part }}.mp4
-          retention-days: 1
+          name: part-${{ steps.range.outputs.name }}
+          path: hades-razia-kos/parts/${{ steps.range.outputs.name }}.mp4
           if-no-files-found: error
+          retention-days: 7
 
   assemble:
-    name: assemble
+    name: Assemble final MP4
     needs: render
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -106,60 +91,72 @@ jobs:
 
       - name: Install ffmpeg
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          ffmpeg -version | head -1
 
-      - uses: actions/download-artifact@v4
+      - name: Download semua part
+        uses: actions/download-artifact@v4
         with:
-          path: parts
-          pattern: part-*
+          pattern: part-p*
           merge-multiple: true
+          path: hades-razia-kos/parts
 
-      - name: Decode + mix audio jadi m4a
+      - name: Decode audio mix
         working-directory: hades-razia-kos
         run: |
-          if [ -f audio.m4a ]; then
-            echo "audio.m4a sudah ada, lewati decode"
-          else
-            ffmpeg -y -i audio.b64.txt -f base64 -c:a copy audio.m4a 2>/dev/null || \
-            base64 -d audio.b64.txt > audio.m4a
-          fi
-          ffprobe -v error -show_entries format=duration -of csv=p=0 audio.m4a
+          base64 -d assets/mix.m4a.b64 > mix.m4a
+          ffprobe -v error -show_entries format=duration,size \
+            -of default=noprint_wrappers=1 mix.m4a
 
       - name: Concat 12 part + mux audio
         working-directory: hades-razia-kos
         run: |
-          ls -la ../parts/
-          COUNT=$(ls ../parts/part-*.mp4 | wc -l)
-          echo "part terunduh: $COUNT"
+          ls -lh parts/
+          COUNT=$(ls parts/p*.mp4 | wc -l)
+          echo "jumlah part: $COUNT"
           test "$COUNT" -eq 12
-          : > list.txt
-          for i in $(seq 0 11); do echo "file '../parts/part-$i.mp4'" >> list.txt; done
-          cat list.txt
-          ffmpeg -y -f concat -safe 0 -i list.txt \
-            -i audio.m4a \
-            -map 0:v -map 1:a \
-            -c:v copy -c:a copy \
-            -movflags +faststart -shortest \
-            hades-razia-kos.mp4
-          ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate,sample_rate,channels \
-            -show_entries format=duration,size -of default=noprint_wrappers=1 hades-razia-kos.mp4
+          : > parts/list.txt
+          for i in $(seq 0 11); do
+            printf "file 'p%02d.mp4'\n" "$i" >> parts/list.txt
+          done
+          cat parts/list.txt
+          mkdir -p out
+          ffmpeg -y -f concat -safe 0 -i parts/list.txt -i mix.m4a \
+            -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k \
+            -movflags +faststart out/hades-razia-kos.mp4
 
-      - uses: actions/upload-artifact@v4
+      - name: QA ffprobe + blackdetect + loudnorm ukur
+        working-directory: hades-razia-kos
+        run: |
+          ffprobe -v error -show_entries format=duration,size \
+            -show_entries stream=codec_name,width,height,r_frame_rate,nb_frames \
+            -of default=noprint_wrappers=1 out/hades-razia-kos.mp4
+          echo "--- blackdetect (kosong = tidak ada segmen hitam) ---"
+          ffmpeg -i out/hades-razia-kos.mp4 -vf "blackdetect=d=0.1:pix_th=0.10" \
+            -an -f null - 2>&1 | grep -i black || echo "tidak ada segmen hitam"
+          echo "--- loudnorm ukur saja (mix sudah -14 LUFS, level tidak diubah) ---"
+          ffmpeg -i out/hades-razia-kos.mp4 -vn \
+            -af loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json \
+            -f null - 2>&1 | tail -n 14
+
+      - name: Upload hasil MP4 sebagai artifact
+        uses: actions/upload-artifact@v4
         with:
-          name: hades-razia-kos-mp4
-          path: hades-razia-kos/hades-razia-kos.mp4
-          retention-days: 7
+          name: hades-razia-kos
+          path: hades-razia-kos/out/hades-razia-kos.mp4
+          if-no-files-found: error
 
       - name: Unggah ke release hades-razia-kos-render
-        working-directory: hades-razia-kos
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG=hades-razia-kos-render
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --title "Hades Razia Kos render" \
-              --notes "Render otomatis hades-razia-kos.mp4 (1080x1920, 30fps)."
-          fi
-          gh release upload "$TAG" hades-razia-kos.mp4 --clobber
-          gh release view "$TAG" --json assets --jq '.assets[] | "\(.name) \(.size) byte"'
+          gh release view hades-razia-kos-render >/dev/null 2>&1 || \
+            gh release create hades-razia-kos-render \
+              --title "Hades Razia Kos render" \
+              --notes "Hasil render GitHub Actions: hades-razia-kos.mp4 (1080x1920, 30 fps)."
+          gh release upload hades-razia-kos-render hades-razia-kos/out/hades-razia-kos.mp4 --clobber
+          gh release view hades-razia-kos-render --json url,assets \
+            --jq '.url, (.assets[] | "\(.name) \(.size) bytes \(.url)")'
