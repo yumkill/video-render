@@ -1,24 +1,24 @@
 name: Render Hades Razia Kos
 
 on:
-  workflow_dispatch:
   push:
     paths:
-      - '.github/workflows/render-hades-razia-kos.yml'
-      - 'hades-razia-kos/**'
+      - "hades-razia-kos/**"
+      - ".github/workflows/render-hades-razia-kos.yml"
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
   group: render-hades-razia-kos
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   render:
-    name: part ${{ matrix.part }}
+    name: Render part ${{ matrix.part }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -28,39 +28,39 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: "20"
           cache: npm
           cache-dependency-path: hades-razia-kos/package-lock.json
 
-      - name: Cache Playwright browser
-        id: pw-cache
+      - name: Cache Playwright
+        id: cache-pw
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('hades-razia-kos/package-lock.json') }}
 
-      - name: Install deps
-        working-directory: hades-razia-kos
-        run: npm ci --no-audit --no-fund
-
-      - name: Install Playwright Chromium
-        if: steps.pw-cache.outputs.cache-hit != 'true'
-        working-directory: hades-razia-kos
-        run: npx playwright install --with-deps chromium
-
-      - name: Install Chromium system deps (cache hit)
-        if: steps.pw-cache.outputs.cache-hit == 'true'
-        working-directory: hades-razia-kos
-        run: npx playwright install-deps chromium
-
       - name: Install ffmpeg
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core fonts-liberation
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
 
-      # Total 1044 frame (34.79 dtk x 30 fps), 12 part x 90 frame:
-      # part N -> frame [N*90, min((N+1)*90, 1044))
-      # part 11 -> 990..1044 (54 frame)
+      - name: npm install
+        working-directory: hades-razia-kos
+        run: npm ci --no-audit --no-fund
+
+      - name: Install Chromium (cache miss)
+        if: steps.cache-pw.outputs.cache-hit != 'true'
+        working-directory: hades-razia-kos
+        run: npx playwright install --with-deps chromium
+
+      - name: Install system deps (cache hit)
+        if: steps.cache-pw.outputs.cache-hit == 'true'
+        working-directory: hades-razia-kos
+        run: npx playwright install-deps chromium
+
+      # Total 1044 frame (34.79 dtk x 30 fps), 12 part x maks 90 frame.
+      # f0 = part*90, f1 = min((part+1)*90, 1044)
+      # part 0 -> 0..90, part 11 -> 990..1044 (54 frame)
       - name: Hitung rentang frame
         id: range
         run: |
@@ -76,7 +76,6 @@ jobs:
         env:
           FRAME_START: ${{ steps.range.outputs.f0 }}
           FRAME_END: ${{ steps.range.outputs.f1 }}
-          OUT_DIR: frames
         run: node film-render.js
 
       - name: Encode part mp4
@@ -101,7 +100,7 @@ jobs:
     name: assemble
     needs: render
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -116,17 +115,29 @@ jobs:
           pattern: part-*
           merge-multiple: true
 
-      - name: Concat 12 part + mux audio
+      - name: Decode + mix audio jadi m4a
+        working-directory: hades-razia-kos
         run: |
-          ls -la parts/
-          COUNT=$(ls parts/part-*.mp4 | wc -l)
+          if [ -f audio.m4a ]; then
+            echo "audio.m4a sudah ada, lewati decode"
+          else
+            ffmpeg -y -i audio.b64.txt -f base64 -c:a copy audio.m4a 2>/dev/null || \
+            base64 -d audio.b64.txt > audio.m4a
+          fi
+          ffprobe -v error -show_entries format=duration -of csv=p=0 audio.m4a
+
+      - name: Concat 12 part + mux audio
+        working-directory: hades-razia-kos
+        run: |
+          ls -la ../parts/
+          COUNT=$(ls ../parts/part-*.mp4 | wc -l)
           echo "part terunduh: $COUNT"
           test "$COUNT" -eq 12
           : > list.txt
-          for i in $(seq 0 11); do echo "file 'parts/part-$i.mp4'" >> list.txt; done
+          for i in $(seq 0 11); do echo "file '../parts/part-$i.mp4'" >> list.txt; done
           cat list.txt
           ffmpeg -y -f concat -safe 0 -i list.txt \
-            -i hades-razia-kos/audio.m4a \
+            -i audio.m4a \
             -map 0:v -map 1:a \
             -c:v copy -c:a copy \
             -movflags +faststart -shortest \
@@ -137,16 +148,18 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: hades-razia-kos-mp4
-          path: hades-razia-kos.mp4
+          path: hades-razia-kos/hades-razia-kos.mp4
           retention-days: 7
 
-      - name: Publish release asset
+      - name: Unggah ke release hades-razia-kos-render
+        working-directory: hades-razia-kos
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG=hades-razia-kos-render
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" --title "Hades Razia Kos render" \
-              --notes "Auto-rendered hades-razia-kos.mp4 (run ${{ github.run_number }}, commit ${{ github.sha }})."
+              --notes "Render otomatis hades-razia-kos.mp4 (1080x1920, 30fps)."
           fi
           gh release upload "$TAG" hades-razia-kos.mp4 --clobber
+          gh release view "$TAG" --json assets --jq '.assets[] | "\(.name) \(.size) byte"'
