@@ -1,0 +1,157 @@
+name: Render Nevermore Ep3
+
+on:
+  push:
+    paths:
+      - "nevermore-ep3/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: render-nevermore-ep3
+  cancel-in-progress: false
+
+jobs:
+  render:
+    name: Render part ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: nevermore-ep3/package-lock.json
+
+      - name: npm ci
+        working-directory: nevermore-ep3
+        run: npm ci
+
+      - name: Decode audio mix
+        working-directory: nevermore-ep3
+        run: |
+          mkdir -p public/nevermore3
+          base64 -d assets/voice.m4a.b64 > public/nevermore3/voice.m4a
+          ls -lh public/nevermore3/voice.m4a
+
+      - name: Hitung rentang frame part ini
+        id: range
+        run: |
+          # Total 1574 frame (52,44 dtk x 30 fps), 15 part x 105 frame, part terakhir 104.
+          # f0 = part*105, f1 = min((part+1)*105, 1574) - 1 (inklusif)
+          PART=${{ matrix.part }}
+          F0=$((PART * 105))
+          F1=$(((PART + 1) * 105 - 1))
+          if [ "$F1" -gt 1573 ]; then F1=1573; fi
+          NAME=$(printf 'p%02d' "$PART")
+          echo "part=$PART name=$NAME f0=$F0 f1=$F1 frames=$((F1 - F0 + 1))"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "f0=$F0" >> "$GITHUB_OUTPUT"
+          echo "f1=$F1" >> "$GITHUB_OUTPUT"
+
+      - name: Render part
+        working-directory: nevermore-ep3
+        env:
+          VIDEO: 07_nevermore_ep3
+        run: |
+          mkdir -p parts
+          npx remotion render src/index.ts Video parts/${{ steps.range.outputs.name }}.mp4 \
+            --frames=${{ steps.range.outputs.f0 }}-${{ steps.range.outputs.f1 }} \
+            --muted --codec=h264 --crf=18 --concurrency=2 --timeout=240000
+          ls -lh parts/
+
+      - name: Upload part
+        uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ steps.range.outputs.name }}
+          path: nevermore-ep3/parts/${{ steps.range.outputs.name }}.mp4
+          if-no-files-found: error
+          retention-days: 7
+
+  assemble:
+    name: Assemble final MP4
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ffmpeg
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          ffmpeg -version | head -1
+
+      - name: Download semua part
+        uses: actions/download-artifact@v4
+        with:
+          pattern: part-p*
+          merge-multiple: true
+          path: nevermore-ep3/parts
+
+      - name: Decode audio mix
+        working-directory: nevermore-ep3
+        run: |
+          base64 -d assets/voice.m4a.b64 > voice.m4a
+          ffprobe -v error -show_entries format=duration,size \
+            -of default=noprint_wrappers=1 voice.m4a
+
+      - name: Concat 15 part + mux audio
+        working-directory: nevermore-ep3
+        run: |
+          ls -lh parts/
+          COUNT=$(ls parts/p*.mp4 | wc -l)
+          echo "jumlah part: $COUNT"
+          test "$COUNT" -eq 15
+          : > parts/list.txt
+          for i in $(seq 0 14); do
+            printf "file 'p%02d.mp4'\n" "$i" >> parts/list.txt
+          done
+          cat parts/list.txt
+          mkdir -p out
+          ffmpeg -y -f concat -safe 0 -i parts/list.txt -i voice.m4a \
+            -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k \
+            -movflags +faststart out/nevermore-ep3.mp4
+
+      - name: QA ffprobe + blackdetect + loudnorm ukur
+        working-directory: nevermore-ep3
+        run: |
+          ffprobe -v error -show_entries format=duration,size \
+            -show_entries stream=codec_name,width,height,r_frame_rate,nb_frames \
+            -of default=noprint_wrappers=1 out/nevermore-ep3.mp4
+          echo "--- blackdetect (judul akhir hitam memang disengaja) ---"
+          ffmpeg -i out/nevermore-ep3.mp4 -vf "blackdetect=d=0.1:pix_th=0.10" \
+            -an -f null - 2>&1 | grep -i black || echo "tidak ada segmen hitam"
+          echo "--- loudnorm ukur saja (mix sudah sekitar -14,9 LUFS) ---"
+          ffmpeg -i out/nevermore-ep3.mp4 -vn \
+            -af loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json \
+            -f null - 2>&1 | tail -n 14
+
+      - name: Upload hasil MP4 sebagai artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nevermore-ep3
+          path: nevermore-ep3/out/nevermore-ep3.mp4
+          if-no-files-found: error
+
+      - name: Unggah ke release nevermore-ep3-render
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view nevermore-ep3-render >/dev/null 2>&1 || \
+            gh release create nevermore-ep3-render \
+              --title "Nevermore Ep3 render" \
+              --notes "Hasil render GitHub Actions: nevermore-ep3.mp4 (1080x1920, 30 fps)."
+          gh release upload nevermore-ep3-render nevermore-ep3/out/nevermore-ep3.mp4 --clobber
+          gh release view nevermore-ep3-render --json url,assets \
+            --jq '.url, (.assets[] | "\(.name) \(.size) bytes \(.url)")'
