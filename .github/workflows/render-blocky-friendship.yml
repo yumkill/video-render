@@ -1,0 +1,314 @@
+name: Render Blocky Friendship
+
+on:
+  push:
+    paths:
+      - "blocky-friendship/**"
+  workflow_dispatch:
+    inputs:
+      scene:
+        description: "Scene name without .py"
+        required: true
+        default: "knight_dragon"
+        type: string
+      res:
+        description: "Resolution"
+        required: true
+        default: "360x640"
+        type: choice
+        options:
+          - "360x640"
+          - "540x960"
+          - "1080x1920"
+      frames:
+        description: "all, or a range a-b (1-based)"
+        required: true
+        default: "1-24"
+        type: string
+      parts:
+        description: "Parallel parts"
+        required: true
+        default: "4"
+        type: string
+      quality:
+        description: "Render quality"
+        required: true
+        default: "preview"
+        type: choice
+        options:
+          - "preview"
+          - "final"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: render-blocky-friendship
+  cancel-in-progress: false
+
+env:
+  ENGINE_REPO: "https://github.com/CocajolaOffical/town-story-engine.git"
+  ENGINE_COMMIT: "709befb"
+  BLENDER_URL: "https://ftp.halifax.rwth-aachen.de/blender/release/Blender5.3/blender-5.3.0-linux-x64.tar.xz"
+
+jobs:
+  prepare:
+    name: Prepare matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      scene: ${{ steps.cfg.outputs.scene }}
+      res: ${{ steps.cfg.outputs.res }}
+      frames: ${{ steps.cfg.outputs.frames }}
+      quality: ${{ steps.cfg.outputs.quality }}
+      total: ${{ steps.bake.outputs.total }}
+      matrix: ${{ steps.bake.outputs.matrix }}
+      parts_count: ${{ steps.bake.outputs.parts_count }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Config (push = small test)
+        id: cfg
+        run: |
+          echo "scene=${{ inputs.scene || 'knight_dragon' }}" >> "$GITHUB_OUTPUT"
+          echo "res=${{ inputs.res || '360x640' }}" >> "$GITHUB_OUTPUT"
+          echo "frames=${{ inputs.frames || '1-24' }}" >> "$GITHUB_OUTPUT"
+          echo "parts=${{ inputs.parts || '4' }}" >> "$GITHUB_OUTPUT"
+          echo "quality=${{ inputs.quality || 'preview' }}" >> "$GITHUB_OUTPUT"
+
+      - name: Clone Town Story Engine + install addon
+        env:
+          SCENE: ${{ steps.cfg.outputs.scene }}
+        run: |
+          git clone --filter=blob:none "$ENGINE_REPO" town-engine
+          git -C town-engine checkout "$ENGINE_COMMIT"
+          python3 blocky-friendship/engine-addon/install.py town-engine
+          if [ -f "blocky-friendship/scenes/$SCENE.py" ]; then
+            cp "blocky-friendship/scenes/$SCENE.py" town-engine/bounce/scenes/
+            echo "scene from package: $SCENE"
+          fi
+          test -f "town-engine/bounce/scenes/$SCENE.py"
+
+      - name: Python deps for baking
+        run: python3 -m pip install --quiet numpy pillow opencv-python-headless
+
+      - name: Bake scene + split frames
+        id: bake
+        env:
+          SCENE: ${{ steps.cfg.outputs.scene }}
+          FRAMES: ${{ steps.cfg.outputs.frames }}
+          PARTS: ${{ steps.cfg.outputs.parts }}
+        run: |
+          cd town-engine
+          python3 bounce/run.py "bounce/scenes/$SCENE.py" --fps 24 --curves --out "$RUNNER_TEMP/bake-out"
+          cd ..
+          TOTAL=$(python3 -c "import json,os; print(len(json.load(open(os.environ['RUNNER_TEMP']+'/bake-out/bake.json'))['frames']))")
+          MATRIX=$(python3 blocky-friendship/scripts/matrix.py "$TOTAL" "$FRAMES" "$PARTS")
+          echo "scene=$SCENE total=$TOTAL frames=$FRAMES parts=$PARTS"
+          echo "$MATRIX"
+          echo "total=$TOTAL" >> "$GITHUB_OUTPUT"
+          echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
+          echo "parts_count=$(echo "$MATRIX" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')" >> "$GITHUB_OUTPUT"
+
+  render:
+    name: Render ${{ matrix.name }} (${{ matrix.f0 }}-${{ matrix.f1 }})
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.prepare.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Clone Town Story Engine + install addon
+        env:
+          SCENE: ${{ needs.prepare.outputs.scene }}
+        run: |
+          git clone --filter=blob:none "$ENGINE_REPO" town-engine
+          git -C town-engine checkout "$ENGINE_COMMIT"
+          python3 blocky-friendship/engine-addon/install.py town-engine
+          if [ -f "blocky-friendship/scenes/$SCENE.py" ]; then
+            cp "blocky-friendship/scenes/$SCENE.py" town-engine/bounce/scenes/
+          fi
+
+      - name: Cache Blender tarball
+        id: blender-cache
+        uses: actions/cache@v4
+        with:
+          path: blender.tar.xz
+          key: blender-5.3.0-linux-x64
+
+      - name: Download + extract Blender 5.3.0
+        run: |
+          if [ ! -f blender.tar.xz ]; then
+            curl -L --fail -o blender.tar.xz "$BLENDER_URL"
+          fi
+          ls -lh blender.tar.xz
+          tar -xf blender.tar.xz
+          ./blender-5.3.0-linux-x64/blender -b --factory-startup \
+            --python-expr "import bpy;print('BLV', bpy.app.version_string)" | grep BLV
+
+      - name: System libs for headless EEVEE + ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg libgl1 libegl1 libgl1-mesa-dri \
+            libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0
+          ffmpeg -version | head -1
+
+      - name: Python deps
+        run: python3 -m pip install --quiet numpy pillow opencv-python-headless scipy soundfile
+
+      - name: Point engine at Blender
+        run: |
+          python3 - <<'PY'
+          import json, os
+          cfg = {"blender": os.path.abspath("blender-5.3.0-linux-x64/blender"), "render_jobs": 1}
+          json.dump(cfg, open("town-engine/settings.json", "w"), indent=2)
+          print(cfg)
+          PY
+
+      - name: Render frames ${{ matrix.f0 }}-${{ matrix.f1 }}
+        env:
+          SCENE: ${{ needs.prepare.outputs.scene }}
+          RES: ${{ needs.prepare.outputs.res }}
+          QUALITY: ${{ needs.prepare.outputs.quality }}
+        run: |
+          cd town-engine
+          START=$(date +%s)
+          python3 bounce/run.py "bounce/scenes/$SCENE.py" --fps 24 --res "$RES" \
+            --frames "${{ matrix.f0 }}-${{ matrix.f1 }}" --sheet-only --no-captions \
+            --quality "$QUALITY" --out "$RUNNER_TEMP/part-out"
+          END=$(date +%s)
+          COUNT=$(ls "$RUNNER_TEMP/part-out/frames" | wc -l)
+          WANT=$(( ${{ matrix.f1 }} - ${{ matrix.f0 }} + 1 ))
+          echo "rendered $COUNT/$WANT frames in $((END-START))s"
+          python3 -c "print('sec/frame %.2f' % (($END-$START)/$WANT))"
+          test "$COUNT" -eq "$WANT"
+
+      - name: Encode part MP4 (muted)
+        run: |
+          mkdir -p parts
+          ffmpeg -y -v error -framerate 24 -start_number ${{ matrix.f0 }} \
+            -i "$RUNNER_TEMP/part-out/frames/%04d.png" \
+            -c:v libx264 -pix_fmt yuv420p -crf 17 -preset medium \
+            "parts/${{ matrix.name }}.mp4"
+          cp "$RUNNER_TEMP"/part-out/sheet_*.jpg "parts/${{ matrix.name }}-sheet.jpg" || true
+          ls -lh parts/
+          ffprobe -v error -show_entries stream=codec_name,width,height,nb_frames \
+            -show_entries format=duration,size -of default=noprint_wrappers=1 \
+            "parts/${{ matrix.name }}.mp4"
+
+      - name: Upload part
+        uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.name }}
+          path: parts/
+          if-no-files-found: error
+          retention-days: 7
+
+  assemble:
+    name: Assemble final MP4
+    needs: [prepare, render]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ffmpeg
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
+          ffmpeg -version | head -1
+
+      - name: Download parts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: part-p*
+          merge-multiple: true
+          path: parts
+
+      - name: Clone engine + addon for sound
+        env:
+          SCENE: ${{ needs.prepare.outputs.scene }}
+        run: |
+          git clone --filter=blob:none "$ENGINE_REPO" town-engine
+          git -C town-engine checkout "$ENGINE_COMMIT"
+          python3 blocky-friendship/engine-addon/install.py town-engine
+          if [ -f "blocky-friendship/scenes/$SCENE.py" ]; then
+            cp "blocky-friendship/scenes/$SCENE.py" town-engine/bounce/scenes/
+          fi
+          python3 -m pip install --quiet numpy scipy soundfile
+
+      - name: Concat parts + SFX sound + mux
+        env:
+          SCENE: ${{ needs.prepare.outputs.scene }}
+          RES: ${{ needs.prepare.outputs.res }}
+          FRAMES: ${{ needs.prepare.outputs.frames }}
+          PARTS_COUNT: ${{ needs.prepare.outputs.parts_count }}
+        run: |
+          ls -lh parts/
+          COUNT=$(ls parts/p*.mp4 | wc -l)
+          echo "parts: $COUNT/$PARTS_COUNT"
+          test "$COUNT" -eq "$PARTS_COUNT"
+          : > parts/list.txt
+          for f in $(ls parts/p*.mp4 | sort); do
+            printf "file '%s'\n" "$(basename "$f")" >> parts/list.txt
+          done
+          cat parts/list.txt
+          ffmpeg -y -v error -f concat -safe 0 -i parts/list.txt -c copy muted.mp4
+          if python3 town-engine/bounce/tools/kd_sound.py audio.wav "$SCENE"; then
+            echo "sound: kd_sound ok"
+          else
+            echo "sound: kd_sound failed for $SCENE, muxing silent"
+            rm -f audio.wav
+          fi
+          mkdir -p out
+          if [ "$FRAMES" = "all" ]; then
+            OUT="out/$SCENE-$RES.mp4"
+          else
+            OUT="out/$SCENE-test.mp4"
+          fi
+          echo "OUT=$OUT" >> "$GITHUB_ENV"
+          if [ -f audio.wav ]; then
+            ffmpeg -y -v error -i muted.mp4 -i audio.wav \
+              -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k \
+              -shortest -movflags +faststart "$OUT"
+          else
+            ffmpeg -y -v error -i muted.mp4 -c copy -movflags +faststart "$OUT"
+          fi
+          ls -lh "$OUT"
+
+      - name: QA ffprobe + blackdetect + contact sheet
+        run: |
+          ffprobe -v error -show_entries format=duration,size \
+            -show_entries stream=codec_name,width,height,r_frame_rate,nb_frames \
+            -of default=noprint_wrappers=1 "$OUT"
+          echo "--- blackdetect ---"
+          ffmpeg -i "$OUT" -vf "blackdetect=d=0.1:pix_th=0.10" -an -f null - 2>&1 \
+            | grep -i black || echo "no black segments"
+          ffmpeg -y -v error -i "$OUT" -vf "fps=1,scale=180:-1,tile=6x5" \
+            -frames:v 1 out/contact.jpg || true
+          ls -lh out/
+
+      - name: Upload result artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: blocky-friendship-result
+          path: out/
+          if-no-files-found: error
+
+      - name: Upload to release blocky-friendship-render
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view blocky-friendship-render >/dev/null 2>&1 || \
+            gh release create blocky-friendship-render \
+              --title "Blocky Friendship render" \
+              --notes "Hasil render GitHub Actions skill blocky-friendship-shorts."
+          gh release upload blocky-friendship-render "$OUT" out/contact.jpg --clobber
+          gh release view blocky-friendship-render --json url,assets \
+            --jq '.url, (.assets[] | "\(.name) \(.size) bytes \(.url)")'
