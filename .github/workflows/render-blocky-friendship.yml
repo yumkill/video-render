@@ -290,7 +290,7 @@ jobs:
           echo "--- blackdetect ---"
           ffmpeg -i "$OUT" -vf "blackdetect=d=0.1:pix_th=0.10" -an -f null - 2>&1 \
             | grep -i black || echo "no black segments"
-          ffmpeg -y -v error -i "$OUT" -vf "fps=1,scale=180:-1,tile=6x5" \
+          ffmpeg -y -v error -i "$OUT" -vf "thumbnail,scale=360:-1" \
             -frames:v 1 out/contact.jpg || true
           ls -lh out/
 
@@ -309,6 +309,9 @@ jobs:
             gh release create blocky-friendship-render \
               --title "Blocky Friendship render" \
               --notes "Hasil render GitHub Actions skill blocky-friendship-shorts."
-          gh release upload blocky-friendship-render "$OUT" out/contact.jpg --clobber
+          gh release upload blocky-friendship-render "$OUT" --clobber
+          if [ -f out/contact.jpg ]; then
+            gh release upload blocky-friendship-render out/contact.jpg --clobber
+          fi
           gh release view blocky-friendship-render --json url,assets \
             --jq '.url, (.assets[] | "\(.name) \(.size) bytes \(.url)")'
